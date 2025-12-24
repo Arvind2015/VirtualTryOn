@@ -91,11 +91,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "projectUniqueName": "C:\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
       "projectName": "VirtualTryOn",
-      "projectPath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "projectPath": "C:\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
       "packagesPath": "C:\\Users\\akgur\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\obj\\",
+      "outputPath": "C:\\source\\repos\\VirtualTryOn\\VirtualTryOn\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
