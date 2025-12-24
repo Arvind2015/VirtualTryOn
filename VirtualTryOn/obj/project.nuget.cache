@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "dgSpecHash": "Smb0DwpRGNk=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\akgur\\.nuget\\packages\\aforge\\2.2.5\\aforge.2.2.5.nupkg.sha512",
+    "C:\\Users\\akgur\\.nuget\\packages\\aforge.video\\2.2.5\\aforge.video.2.2.5.nupkg.sha512",
+    "C:\\Users\\akgur\\.nuget\\packages\\aforge.video.directshow\\2.2.5\\aforge.video.directshow.2.2.5.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "Package 'AForge 2.2.5' was restored using '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' instead of the project target framework 'net10.0-windows7.0'. This package may not be fully compatible with your project.",
+      "projectPath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "libraryId": "AForge",
+      "targetGraphs": [
+        "net10.0-windows7.0"
+      ]
+    },
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "Package 'AForge.Video 2.2.5' was restored using '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' instead of the project target framework 'net10.0-windows7.0'. This package may not be fully compatible with your project.",
+      "projectPath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "libraryId": "AForge.Video",
+      "targetGraphs": [
+        "net10.0-windows7.0"
+      ]
+    },
+    {
+      "code": "NU1701",
+      "level": "Warning",
+      "message": "Package 'AForge.Video.DirectShow 2.2.5' was restored using '.NETFramework,Version=v4.6.1, .NETFramework,Version=v4.6.2, .NETFramework,Version=v4.7, .NETFramework,Version=v4.7.1, .NETFramework,Version=v4.7.2, .NETFramework,Version=v4.8, .NETFramework,Version=v4.8.1' instead of the project target framework 'net10.0-windows7.0'. This package may not be fully compatible with your project.",
+      "projectPath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\akgur\\source\\repos\\VirtualTryOn\\VirtualTryOn\\VirtualTryOn.csproj",
+      "libraryId": "AForge.Video.DirectShow",
+      "targetGraphs": [
+        "net10.0-windows7.0"
+      ]
+    }
+  ]
+}
