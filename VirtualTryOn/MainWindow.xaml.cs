@@ -1,13 +1,16 @@
 ﻿using System;
+using System.IO;
+using System.Net.Http;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.IO;
 using AForge.Video;
 using AForge.Video.DirectShow;
+using Newtonsoft.Json.Linq;
 
-namespace VirtualTryOn
+namespace VirtualTryOnApi4AI
 {
     public partial class MainWindow : Window
     {
@@ -15,10 +18,19 @@ namespace VirtualTryOn
         private VideoCaptureDevice videoSource;
         private BitmapImage capturedPhoto;
         private string selectedClothing;
+        private readonly HttpClient httpClient;
+
+        // REPLACE WITH YOUR RAPIDAPI KEY
+        private const string RAPIDAPI_KEY = "8ad5b3218cmsh94176533dccf707p195b69jsnf317d2ef0c01";
+        private const string API_URL = "https://virtual-try-on7.p.rapidapi.com/v1/results";
 
         public MainWindow()
         {
             InitializeComponent();
+            httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-RapidAPI-Key", RAPIDAPI_KEY);
+            httpClient.DefaultRequestHeaders.Add("X-RapidAPI-Host", "virtual-try-on7.p.rapidapi.com");
+            httpClient.Timeout = TimeSpan.FromMinutes(2);
             LoadCameraDevices();
             LoadClothingThumbnails();
         }
@@ -129,10 +141,10 @@ namespace VirtualTryOn
                 PhotoDisplay.Source = capturedPhoto;
                 PhotoDisplay.Visibility = Visibility.Visible;
 
-                // Stop camera after capture (async to avoid blocking)
+                // Stop camera after capture
                 if (videoSource != null && videoSource.IsRunning)
                 {
-                    await System.Threading.Tasks.Task.Run(() =>
+                    await Task.Run(() =>
                     {
                         videoSource.SignalToStop();
                         videoSource.WaitForStop();
@@ -140,7 +152,7 @@ namespace VirtualTryOn
                 }
 
                 CameraFeed.Source = null;
-                UpdateStatus($"✓ Photo captured ({capturedPhoto.PixelWidth}x{capturedPhoto.PixelHeight}) - Select clothing from right panel", "Green");
+                UpdateStatus($"✓ Photo captured - Select clothing to try on", "Green");
             }
             else
             {
@@ -148,7 +160,7 @@ namespace VirtualTryOn
             }
         }
 
-        private void ClothingButton_Click(object sender, RoutedEventArgs e)
+        private async void ClothingButton_Click(object sender, RoutedEventArgs e)
         {
             Button btn = sender as Button;
             selectedClothing = btn.Tag.ToString();
@@ -160,11 +172,11 @@ namespace VirtualTryOn
                 return;
             }
 
-            UpdateStatus($"Applying clothing overlay...", "Orange");
-            ApplyClothingOverlay(selectedClothing);
+            UpdateStatus($"Applying AI virtual try-on (this may take 10-30 seconds)...", "Orange");
+            await ApplyVirtualTryOn(selectedClothing);
         }
 
-        private void ApplyClothingOverlay(string clothingPath)
+        private async Task ApplyVirtualTryOn(string clothingPath)
         {
             try
             {
@@ -172,45 +184,99 @@ namespace VirtualTryOn
                 if (!File.Exists(clothingPath))
                 {
                     UpdateStatus($"Error: File not found - {Path.GetFileName(clothingPath)}", "Red");
-                    MessageBox.Show($"Clothing file not found!\nLooking for: {clothingPath}\n\nPlease check:\n1. File exists in C:\\clothes\n2. Filename matches exactly (including extension)");
+                    MessageBox.Show($"Clothing file not found!\nLooking for: {clothingPath}");
                     return;
                 }
 
-                // Create a DrawingVisual to combine images
-                DrawingVisual visual = new DrawingVisual();
-                using (DrawingContext context = visual.RenderOpen())
+                UpdateStatus("Preparing images...", "Orange");
+
+                // Save captured photo to temp file
+                string tempPersonPath = Path.Combine(Path.GetTempPath(), "person_temp.jpg");
+                SaveBitmapImageToFile(capturedPhoto, tempPersonPath);
+
+                // Create multipart form data
+                using (var formData = new MultipartFormDataContent())
                 {
-                    // Draw the captured photo
-                    context.DrawImage(capturedPhoto, new Rect(0, 0, capturedPhoto.PixelWidth, capturedPhoto.PixelHeight));
+                    // Add person image
+                    var personImageContent = new ByteArrayContent(File.ReadAllBytes(tempPersonPath));
+                    personImageContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+                    formData.Add(personImageContent, "image", "person.jpg");
 
-                    // Load and draw clothing overlay
-                    BitmapImage clothing = new BitmapImage(new Uri(clothingPath, UriKind.Absolute));
+                    // Add garment image
+                    var garmentImageContent = new ByteArrayContent(File.ReadAllBytes(clothingPath));
+                    garmentImageContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+                    formData.Add(garmentImageContent, "image-apparel", Path.GetFileName(clothingPath));
 
-                    // Position clothing in the center-top area (adjust as needed)
-                    double clothingWidth = capturedPhoto.PixelWidth * 0.6;
-                    double clothingHeight = clothing.PixelHeight * (clothingWidth / clothing.PixelWidth);
-                    double x = (capturedPhoto.PixelWidth - clothingWidth) / 2;
-                    double y = capturedPhoto.PixelHeight * 0.15;
+                    UpdateStatus("Sending to AI (this takes 10-30 seconds)...", "Orange");
 
-                    context.DrawImage(clothing, new Rect(x, y, clothingWidth, clothingHeight));
+                    // Send request
+                    HttpResponseMessage response = await httpClient.PostAsync(API_URL, formData);
+                    string responseBody = await response.Content.ReadAsStringAsync();
+
+                    // Clean up temp file
+                    if (File.Exists(tempPersonPath))
+                        File.Delete(tempPersonPath);
+
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        UpdateStatus($"API Error: {response.StatusCode}", "Red");
+                        MessageBox.Show($"API Error: {response.StatusCode}\n\nResponse:\n{responseBody}\n\nPlease check:\n1. Your RapidAPI key is correct\n2. You have credits available\n3. You subscribed to the FREE plan on RapidAPI");
+                        return;
+                    }
+
+                    // Parse response
+                    JObject responseJson = JObject.Parse(responseBody);
+
+                    // Get the base64 image from results
+                    var imageBase64 = responseJson["results"]?[0]?["entities"]?[0]?["image"]?.ToString();
+
+                    if (string.IsNullOrEmpty(imageBase64))
+                    {
+                        UpdateStatus("Error: No image in response", "Red");
+                        MessageBox.Show($"No image returned from API.\n\nResponse:\n{responseBody}");
+                        return;
+                    }
+
+                    // Convert base64 to image and display
+                    byte[] imageBytes = Convert.FromBase64String(imageBase64);
+                    BitmapImage resultImage = ByteArrayToBitmapImage(imageBytes);
+
+                    ResultDisplay.Source = resultImage;
+                    UpdateStatus("✓ Virtual try-on completed! You can now save the result.", "Green");
+                    MessageBox.Show("✓ Virtual try-on successful!\n\nCheck the Result Preview panel on the right.");
                 }
-
-                // Render to bitmap
-                RenderTargetBitmap rtb = new RenderTargetBitmap(
-                    capturedPhoto.PixelWidth,
-                    capturedPhoto.PixelHeight,
-                    96, 96,
-                    PixelFormats.Pbgra32);
-                rtb.Render(visual);
-
-                ResultDisplay.Source = rtb;
-                UpdateStatus("✓ Clothing overlay applied successfully! You can now save the result.", "Green");
             }
             catch (Exception ex)
             {
                 UpdateStatus($"Error: {ex.Message}", "Red");
-                MessageBox.Show($"ERROR applying clothing:\n\n{ex.Message}");
+                MessageBox.Show($"ERROR:\n\n{ex.Message}\n\nStack trace:\n{ex.StackTrace}");
             }
+        }
+
+        private void SaveBitmapImageToFile(BitmapImage image, string filePath)
+        {
+            JpegBitmapEncoder encoder = new JpegBitmapEncoder();
+            encoder.QualityLevel = 90;
+            encoder.Frames.Add(BitmapFrame.Create(image));
+
+            using (FileStream stream = new FileStream(filePath, FileMode.Create))
+            {
+                encoder.Save(stream);
+            }
+        }
+
+        private BitmapImage ByteArrayToBitmapImage(byte[] imageData)
+        {
+            BitmapImage bitmap = new BitmapImage();
+            using (MemoryStream stream = new MemoryStream(imageData))
+            {
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+            }
+            bitmap.Freeze();
+            return bitmap;
         }
 
         private BitmapImage BitmapToBitmapImage(System.Drawing.Bitmap bitmap)
@@ -270,6 +336,7 @@ namespace VirtualTryOn
                 videoSource.SignalToStop();
                 videoSource.WaitForStop();
             }
+            httpClient?.Dispose();
             base.OnClosing(e);
         }
     }
